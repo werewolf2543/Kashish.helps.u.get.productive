@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Productivity Hub</title>
+  <style>
+    :root{--bg:#ffe6f0;--card:#ffd6eb;--muted:#6b2b3a;--accent:#ff66b2}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#ffd6ec 0%,#ffe6f6 100%);color:#3b1220}
+    .container{max-width:1100px;margin:24px auto;padding:20px;display:grid;grid-template-columns:1fr 360px;gap:18px}
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:20px}
+    .left, .right{background:rgba(255,255,255,0.6);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    /* left column */
+    .left{display:grid;grid-template-columns:1fr;gap:12px}
+    .card{padding:12px;background:var(--card);border-radius:10px}
+    #clock{font-weight:700;font-size:20px}
+    .row{display:flex;gap:8px;align-items:center}
+    ul{margin:0;padding-left:18px}
+
+    /* headings & todos */
+    .heading-inputs{display:flex;gap:8px}
+    input[type=text], textarea, select, input[type=file], input[type=number], input[type=time] {width:100%;padding:8px;border-radius:8px;border:1px solid rgba(59,18,32,0.08);background:transparent;color:inherit}
+    button{padding:8px 10px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(59,18,32,0.08);color:var(--muted)}
+
+    /* right column */
+    .right-grid{display:grid;grid-template-rows:auto auto auto;gap:10px}
+    .alarms-list li{display:flex;justify-content:space-between;align-items:center;padding:6px 4px}
+
+    footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;margin-top:6px}
+
+    /* modal */
+    .modal{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);visibility:hidden;opacity:0;transition:opacity .18s}
+    .modal.show{visibility:visible;opacity:1}
+    .modal-panel{background:white;color:#1b1220;padding:18px;border-radius:10px;min-width:300px;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,0.3)}
+    .modal-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+
+    /* responsive */
+    @media (max-width:980px){.container{grid-template-columns:1fr;}}  
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Productivity Hub</h1>
+      <div class="row">
+        <div id="clock" aria-live="polite">--:--:--</div>
+        <button id="toggle-ampm" class="ghost">Toggle AM/PM</button>
+      </div>
+    </header>
+
+    <main class="left">
+      
+
+      <section class="card">
+        <h2>Headings & To‑Do Lists</h2>
+        <div class="heading-inputs">
+          <input id="new-heading" type="text" placeholder="New heading (e.g. Study)" />
+          <button id="add-heading-btn">Add</button>
+        </div>
+        <div id="headings-container" style="margin-top:10px"></div>
+      </section>
+
+      <section class="card">
+        <h2>Notes</h2>
+        <textarea id="notes" rows="5" placeholder="Write quick notes..."></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
+          <button id="save-notes">Save</button>
+          <button id="clear-notes" class="ghost">Clear</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Timer</h2>
+        <div style="display:grid;gap:8px">
+          <div style="display:flex;gap:8px;align-items:center">
+            <label style="min-width:110px">Mode:</label>
+            <select id="timer-mode" style="width:180px">
+              <option value="duration">Duration (mins)</option>
+              <option value="countdown">Countdown to IST time</option>
+              <option value="stopwatch">Stopwatch</option>
+            </select>
+          </div>
+
+          <div id="duration-controls" style="display:flex;gap:8px;align-items:center">
+            <input id="timer-minutes" type="number" min="0" placeholder="Minutes" style="width:120px" />
+            <button id="start-timer">Start</button>
+            <button id="stop-timer" class="ghost">Stop</button>
+            <div id="timer-display">00:00</div>
+          </div>
+
+          <div id="countdown-controls" style="display:none;gap:8px;align-items:center">
+            <input id="countdown-time" type="time" />
+            <button id="start-countdown">Start Countdown</button>
+            <button id="stop-countdown" class="ghost">Stop</button>
+            <div id="countdown-display">--:--:--</div>
+          </div>
+
+          <div id="stopwatch-controls" style="display:none;gap:8px;align-items:center;flex-direction:column">
+            <div style="display:flex;gap:8px;align-items:center;width:100%">
+              <div id="stopwatch-display" style="font-weight:700">00:00:00.000</div>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button id="sw-start">Start</button>
+                <button id="sw-stop" class="ghost">Stop</button>
+                <button id="sw-reset" class="ghost">Reset</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;width:100%">
+              <input id="lap-name" type="text" placeholder="Lap name (optional)" style="width:70%" />
+              <button id="sw-lap">Lap</button>
+            </div>
+            <ul id="laps-list" style="max-height:140px;overflow:auto;width:100%;margin:6px 0;padding-left:18px"></ul>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Calculator</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="calc-display" readonly />
+          <div>
+            <button class="calc-btn" data-val="7">7</button>
+            <button class="calc-btn" data-val="8">8</button>
+            <button class="calc-btn" data-val="9">9</button>
+            <button class="calc-btn" data-val="+">+</button>
+            <br>
+            <button class="calc-btn" data-val="4">4</button>
+            <button class="calc-btn" data-val="5">5</button>
+            <button class="calc-btn" data-val="6">6</button>
+            <button class="calc-btn" data-val="-">-</button>
+            <br>
+            <button class="calc-btn" data-val="1">1</button>
+            <button class="calc-btn" data-val="2">2</button>
+            <button class="calc-btn" data-val="3">3</button>
+            <button class="calc-btn" data-val="*">*</button>
+            <br>
+            <button class="calc-btn" data-val="0">0</button>
+            <button id="calc-clear" class="ghost">C</button>
+            <button id="calc-equals">=</button>
+            <button class="calc-btn" data-val="/">/</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <aside class="right">
+      <div class="right-grid">
+        <div class="card">
+          <h3>Alarms</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="alarm-time" type="time" />
+            <button id="add-alarm-btn">Add</button>
+          </div>
+          <ul id="alarms-list" class="alarms-list" style="margin-top:8px"></ul>
+        </div>
+
+        <div class="card">
+          <h3>Quote of the Day</h3>
+          <div id="quote" style="min-height:46px;color:var(--muted)">"Be productive, not busy."</div>
+          <div style="margin-top:8px;text-align:right"><button id="new-quote" class="ghost">New Quote</button></div>
+        </div>
+
+        <div class="card">
+          <h3>Progress Graph</h3>
+          <canvas id="progress-chart" width="300" height="140" style="background:rgba(255,255,255,0.5);border-radius:8px"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>Sources (PDF / DOCX / PPT / JPG / JPEG / URL)</h3>
+          <div style="display:grid;gap:8px">
+            <input id="file-input" type="file" multiple accept=".pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*,.docx,.pptx" />
+            <div style="display:flex;gap:8px">
+              <input id="source-url" type="text" placeholder="Paste a URL (pdf, docx, web link)" />
+              <button id="add-url-btn">Add URL</button>
+            </div>
+            <div style="font-size:13px;color:var(--muted)">Files are read into your browser. Small files save to localStorage; larger ones work for the session. Click to preview.</div>
+            <ul id="sources-list" style="margin-top:8px;max-height:220px;overflow:auto"></ul>
+            <div id="source-preview" style="margin-top:8px;background:rgba(255,255,255,0.5);padding:8px;border-radius:8px;min-height:120px"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <footer>Download this single HTML file to use offline. &nbsp; • &nbsp; Local data stored in your browser.</footer>
+  </div>
+
+  <!-- Alarm modal for snooze/dismiss -->
+  <div id="alarm-modal" class="modal" role="dialog" aria-hidden="true">
+    <div class="modal-panel">
+      <div id="alarm-modal-title" style="font-weight:700;">Alarm</div>
+      <div id="alarm-modal-body" style="margin-top:8px;color:#333">It's time!</div>
+      <div class="modal-row">
+        <label for="snooze-min">Snooze (minutes):</label>
+        <input id="snooze-min" type="number" min="1" max="60" value="5" style="width:80px" />
+      </div>
+      <div class="modal-row" style="justify-content:flex-end;margin-top:12px">
+        <button id="snooze-btn" class="ghost">Snooze</button>
+        <button id="dismiss-btn">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ======= App state =======
+    let headings = JSON.parse(localStorage.getItem('headings')) || [];
+    let alarms = JSON.parse(localStorage.getItem('alarms')) || [];
+    let sources = JSON.parse(localStorage.getItem('sources') || '[]'); // {type:'file'|'url', name, data, mime}
+    let timerInterval;
+    let countdownInterval;
+    let stopwatchInterval;
+    let timerSeconds = 0;
+    let countdownTarget = null;
+    let stopwatchStart = null;
+    let stopwatchElapsed = 0; // ms
+    let isRunning = false;
+    let calcExpression = '';
+    let activeAlarm = null; // to avoid duplicate triggers
+    let alarmOscillator = null; // for continuous beep
+    let alarmAudioCtx = null;
+
+    // ======= Utility: IST time =======
+    function getISTDate(){
+      const now = new Date();
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const ist = new Date(utc + (5.5 * 60 * 60 * 1000));
+      return ist;
+    }
+
+    function formatHHMM(date){
+      const h = date.getHours().toString().padStart(2,'0');
+      const m = date.getMinutes().toString().padStart(2,'0');
+      return `${h}:${m}`;
+    }
+
+    function formatHMS(sec){
+      const h = Math.floor(sec/3600); const m = Math.floor((sec%3600)/60); const s = sec%60;
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    // ======= Beep functions =======
+    function startContinuousBeep(){
+      try{
+        alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = alarmAudioCtx.createOscillator();
+        const g = alarmAudioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, alarmAudioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.25, alarmAudioCtx.currentTime + 0.02);
+        o.connect(g); g.connect(alarmAudioCtx.destination);
+        o.start();
+        alarmOscillator = o;
+      }catch(e){ alarmOscillator = null; }
+    }
+    function stopContinuousBeep(){
+      try{
+        if(alarmOscillator) { alarmOscillator.stop(); }
+        if(alarmAudioCtx) { alarmAudioCtx.close().catch(()=>{}); }
+      }catch(e){}
+      alarmOscillator = null; alarmAudioCtx = null;
+    }
+
+    // ======= DOM Ready =======
+    document.addEventListener('DOMContentLoaded', () => {
+      loadHeadings();
+      loadAlarms();
+      loadNotes();
+      loadQuote();
+      renderSources();
+      updateClock();
+      setInterval(updateClock, 1000);
+      setInterval(checkAlarms, 1000);
+      renderVisionBoard();
+      initCalculator();
+      drawChart();
+
+      // file input
+      document.getElementById('file-input').addEventListener('change', handleFileUpload);
+      document.getElementById('add-url-btn').addEventListener('click', addURLSource);
+
+      // modal buttons
+      document.getElementById('snooze-btn').addEventListener('click', () => {
+        const mins = parseInt(document.getElementById('snooze-min').value || '5', 10);
+        snoozeActiveAlarm(mins);
+      });
+      document.getElementById('dismiss-btn').addEventListener('click', () => {
+        dismissActiveAlarm();
+      });
+
+      // timer controls
+      document.getElementById('timer-mode').addEventListener('change', (e)=>{
+        const mode = e.target.value;
+        document.getElementById('duration-controls').style.display = mode==='duration' ? 'flex' : 'none';
+        document.getElementById('countdown-controls').style.display = mode==='countdown' ? 'flex' : 'none';
+        document.getElementById('stopwatch-controls').style.display = mode==='stopwatch' ? 'flex' : 'none';
+      });
+      document.getElementById('start-timer').addEventListener('click', startDurationTimer);
+      document.getElementById('stop-timer').addEventListener('click', stopDurationTimer);
+
+      document.getElementById('start-countdown').addEventListener('click', startCountdownToTime);
+      document.getElementById('stop-countdown').addEventListener('click', stopCountdown);
+
+      // stopwatch handlers
+      document.getElementById('sw-start').addEventListener('click', startStopwatch);
+      document.getElementById('sw-stop').addEventListener('click', stopStopwatch);
+      document.getElementById('sw-reset').addEventListener('click', resetStopwatch);
+      document.getElementById('sw-lap').addEventListener('click', recordLap);
+
+    });
+
+    // ======= Clock (shows IST) =======
+    function updateClock() {
+      const now = getISTDate();
+      let hours = now.getHours();
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      const seconds = now.getSeconds().toString().padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12 || 12;
+      document.getElementById('clock').textContent = `${hours}:${minutes}:${seconds} ${ampm}`;
+
+      // if countdown running, update remaining
+      if(countdownTarget){
+        const nowIST = getISTDate();
+        let diff = Math.max(0, Math.floor((countdownTarget.getTime() - nowIST.getTime())/1000));
+        document.getElementById('countdown-display').textContent = formatHMS(diff);
+        if(diff<=0){
+          // countdown finished
+          stopCountdown();
+          startContinuousBeep();
+          setTimeout(stopContinuousBeep, 5000);
+          alert('Countdown finished');
+        }
+      }
+    }
+
+    document.getElementById('toggle-ampm').addEventListener('click', () => {
+      const clock = document.getElementById('clock');
+      clock.textContent = clock.textContent.replace(/AM|PM/, m => m === 'AM' ? 'PM' : 'AM');
+    });
+
+    // ======= Sources handling =======
+    function handleFileUpload(e){
+      const files = Array.from(e.target.files);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          try{
+            sources.push({type:'file', name: file.name, data: dataUrl, mime: file.type});
+            localStorage.setItem('sources', JSON.stringify(sources));
+          }catch(err){
+            sources.push({type:'file', name: file.name, data: dataUrl, mime: file.type});
+            alert('File added for this session but may not persist (too large for localStorage).');
+          }
+          renderSources();
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    }
+
+    function addURLSource(){
+      const url = document.getElementById('source-url').value.trim(); if(!url) return; sources.push({type:'url', name: url, data: url, mime: 'url'});
+      localStorage.setItem('sources', JSON.stringify(sources)); document.getElementById('source-url').value=''; renderSources();
+    }
+
+    function renderSources(){
+      const list = document.getElementById('sources-list'); list.innerHTML='';
+      sources.forEach((s,i)=>{
+        const li = document.createElement('li');
+        li.style.display='flex'; li.style.justifyContent='space-between'; li.style.alignItems='center'; li.style.padding='6px 2px';
+        const btn = document.createElement('button'); btn.className='ghost'; btn.textContent = s.name.length>40? s.name.slice(0,37)+'...': s.name;
+        btn.onclick = ()=> previewSource(i);
+        const del = document.createElement('button'); del.textContent='Delete'; del.onclick=()=>{ if(confirm('Remove this source?')){ sources.splice(i,1); localStorage.setItem('sources', JSON.stringify(sources)); renderSources(); document.getElementById('source-preview').innerHTML=''; } };
+        li.appendChild(btn); li.appendChild(del); list.appendChild(li);
+      });
+    }
+
+    function previewSource(index){
+      const s = sources[index]; const preview = document.getElementById('source-preview'); preview.innerHTML='';
+      if(s.type==='url'){
+        if(/\.pdf($|\?)/i.test(s.data)){
+          const embed = document.createElement('embed'); embed.src = s.data; embed.type='application/pdf'; embed.style.width='100%'; embed.style.height='380px'; preview.appendChild(embed);
+        }else if(/\.(jpeg|jpg|png|gif)($|\?)/i.test(s.data)){
+          const img = document.createElement('img'); img.src = s.data; img.style.maxWidth='100%'; preview.appendChild(img);
+        }else{
+          const iframe = document.createElement('iframe'); iframe.src = s.data; iframe.style.width='100%'; iframe.style.height='380px'; preview.appendChild(iframe);
+        }
+      }else{
+        if(s.mime.includes('pdf')){
+          const embed = document.createElement('embed'); embed.src = s.data; embed.type='application/pdf'; embed.style.width='100%'; embed.style.height='380px'; preview.appendChild(embed);
+        }else if(s.mime.startsWith('image')){
+          const img = document.createElement('img'); img.src = s.data; img.style.maxWidth='100%'; preview.appendChild(img);
+        }else if(s.mime.includes('officedocument') || s.mime.includes('msword') || s.name.match(/\.(docx?|pptx?)$/i)){
+          const a = document.createElement('a'); a.href = s.data; a.download = s.name; a.textContent = 'Download ' + s.name; preview.appendChild(a);
+        }else{
+          const a = document.createElement('a'); a.href = s.data; a.download = s.name; a.textContent = 'Download ' + s.name; preview.appendChild(a);
+        }
+      }
+    }
+
+    // ======= Headings & Todos =======
+    document.getElementById('add-heading-btn').addEventListener('click', () => {
+      const v = document.getElementById('new-heading').value.trim();
+      if (!v) return;
+      headings.push({title:v, todos:[]});
+      localStorage.setItem('headings', JSON.stringify(headings));
+      document.getElementById('new-heading').value='';
+      loadHeadings();
+    });
+
+    function loadHeadings(){
+      const c = document.getElementById('headings-container');
+      c.innerHTML='';
+      headings.forEach((h, i) => {
+        const el = document.createElement('div');
+        el.style.marginTop='8px';
+        el.innerHTML = `
+          <div style=\"display:flex;justify-content:space-between;align-items:center\"> 
+            <strong>${escapeHtml(h.title)}</strong>
+            <div>
+              <button data-index=\"${i}\" class=\"add-todo\">+ Todo</button>
+              <button data-index=\"${i}\" class=\"del-heading ghost\">Delete</button>
+            </div>
+          </div>
+          <ul id=\"todos-${i}\"></ul>
+          <div style=\"margin-top:6px;display:none\" id=\"todo-input-${i}\">
+            <input type=\"text\" id=\"todo-text-${i}\" placeholder=\"Todo text\" />
+            <button data-index=\"${i}\" class=\"save-todo\">Save</button>
+            <button data-index=\"${i}\" class=\"cancel-todo ghost\">Cancel</button>
+          </div>
+        `;
+        c.appendChild(el);
+        const ul = document.getElementById(`todos-${i}`);
+        h.todos.forEach((t, j) => {
+          const li = document.createElement('li');
+          li.style.display='flex';li.style.justifyContent='space-between';li.style.alignItems='center';li.style.padding='6px 2px'
+          li.innerHTML = `<label><input type=checkbox data-h=\"${i}\" data-t=\"${j}\" ${t.done ? 'checked' : ''}/> ${escapeHtml(t.text)}</label> <button data-h=\"${i}\" data-t=\"${j}\" class=\"del-todo ghost\">Delete</button>`;
+          ul.appendChild(li);
+        });
+      });
+
+      // attach handlers
+      document.querySelectorAll('.add-todo').forEach(b=>b.onclick=e=>{
+        const idx = e.target.dataset.index; document.getElementById(`todo-input-${idx}`).style.display='block';
+      });
+      document.querySelectorAll('.save-todo').forEach(b=>b.onclick=e=>{
+        const idx = e.target.dataset.index; const text = document.getElementById(`todo-text-${idx}`).value.trim();
+        if(!text) return; headings[idx].todos.push({text,done:false}); localStorage.setItem('headings',JSON.stringify(headings)); loadHeadings();
+      });
+      document.querySelectorAll('.cancel-todo').forEach(b=>b.onclick=e=>{ const idx=e.target.dataset.index; document.getElementById(`todo-input-${idx}`).style.display='none'; });
+      document.querySelectorAll('.del-heading').forEach(b=>b.onclick=e=>{ const idx=e.target.dataset.index; headings.splice(idx,1); localStorage.setItem('headings',JSON.stringify(headings)); loadHeadings(); });
+      document.querySelectorAll('.del-todo').forEach(b=>b.onclick=e=>{ const h=e.target.dataset.h; const t=e.target.dataset.t; headings[h].todos.splice(t,1); localStorage.setItem('headings',JSON.stringify(headings)); loadHeadings(); });
+      document.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=e=>{ const h=e.target.dataset.h; const t=e.target.dataset.t; headings[h].todos[t].done = e.target.checked; localStorage.setItem('headings',JSON.stringify(headings)); drawChart(); });
+
+      drawChart();
+    }
+
+    // ======= Notes =======
+    document.getElementById('save-notes').addEventListener('click', ()=>{
+      const val = document.getElementById('notes').value; localStorage.setItem('notes', val); alert('Notes saved');
+    });
+    document.getElementById('clear-notes').addEventListener('click', ()=>{ if(confirm('Clear notes?')){ document.getElementById('notes').value=''; localStorage.removeItem('notes'); } });
+    function loadNotes(){ document.getElementById('notes').value = localStorage.getItem('notes') || ''; }
+
+    // ======= Vision board =======
+    document.getElementById('add-vision-btn')?.addEventListener('click', ()=>{
+      const url = document.getElementById('vision-url').value.trim(); if(!url) return; const arr = JSON.parse(localStorage.getItem('visions')||'[]'); arr.push(url); localStorage.setItem('visions', JSON.stringify(arr)); document.getElementById('vision-url').value=''; renderVisionBoard();
+    });
+    function renderVisionBoard(){ const container = document.getElementById('vision-board'); if(!container) return; container.innerHTML=''; const arr = JSON.parse(localStorage.getItem('visions')||'[]'); arr.forEach((u,i)=>{ const img = document.createElement('img'); img.src=u; img.style.width='72px'; img.style.height='72px'; img.style.objectFit='cover'; img.style.borderRadius='6px'; img.title='Click to remove'; img.onclick=()=>{ if(confirm('Remove this image?')){ arr.splice(i,1); localStorage.setItem('visions',JSON.stringify(arr)); renderVisionBoard(); } }; container.appendChild(img); }); }
+
+    // ======= Alarms =======
+    function loadAlarms() {
+      const list = document.getElementById('alarms-list');
+      list.innerHTML = '';
+      alarms.forEach((alarm, index) => {
+        const li = document.createElement('li');
+        li.textContent = alarm;
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.onclick = () => {
+          alarms.splice(index, 1);
+          localStorage.setItem('alarms', JSON.stringify(alarms));
+          loadAlarms();
+        };
+        li.appendChild(deleteBtn);
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById('add-alarm-btn').addEventListener('click', () => {
+      const time = document.getElementById('alarm-time').value;
+      if (time) {
+        // store alarms as HH:MM (24-hour) in IST
+        if(!alarms.includes(time)) alarms.push(time);
+        localStorage.setItem('alarms', JSON.stringify(alarms));
+        loadAlarms();
+      }
+    });
+
+    function checkAlarms() {
+      const ist = getISTDate();
+      const currentTime = formatHHMM(ist); // 24-hour HH:MM
+      // check each alarm only once when minute matches
+      alarms.forEach(alarm => {
+        if (alarm === currentTime && activeAlarm !== alarm) {
+          triggerAlarm(alarm);
+        }
+      });
+    }
+
+    function triggerAlarm(alarm){
+      activeAlarm = alarm;
+      // start continuous beep
+      startContinuousBeep();
+      // show notification
+      try{ new Notification('Alarm',{body:`It's ${alarm} (IST)`}); }catch(e){}
+      // show modal
+      const modal = document.getElementById('alarm-modal');
+      document.getElementById('alarm-modal-title').textContent = 'Alarm — ' + alarm + ' (IST)';
+      document.getElementById('alarm-modal-body').textContent = `It's ${alarm} (IST). Choose Snooze or Dismiss.`;
+      modal.classList.add('show'); modal.setAttribute('aria-hidden','false');
+    }
+
+    function snoozeActiveAlarm(mins){
+      if(!activeAlarm) return;
+      // compute new time = now + mins (IST)
+      const now = getISTDate();
+      const newDate = new Date(now.getTime() + mins*60000);
+      const newHHMM = formatHHMM(newDate);
+      // add new alarm if not exists
+      if(!alarms.includes(newHHMM)) alarms.push(newHHMM);
+      // remove the active alarm occurrence (don't re-add same minute)
+      alarms = alarms.filter(a=>a!==activeAlarm);
+      localStorage.setItem('alarms', JSON.stringify(alarms));
+      loadAlarms();
+      closeAlarmModal();
+    }
+
+    function dismissActiveAlarm(){
+      if(!activeAlarm) return;
+      // remove alarm
+      alarms = alarms.filter(a=>a!==activeAlarm);
+      localStorage.setItem('alarms', JSON.stringify(alarms));
+      loadAlarms();
+      closeAlarmModal();
+    }
+
+    function closeAlarmModal(){
+      activeAlarm = null;
+      stopContinuousBeep();
+      const modal = document.getElementById('alarm-modal');
+      modal.classList.remove('show'); modal.setAttribute('aria-hidden','true');
+    }
+
+    // ======= Quotes =======
+    const sampleQuotes = [
+      'Start where you are. Use what you have. Do what you can. — Arthur Ashe',
+      'Discipline is the bridge between goals and accomplishment. — Jim Rohn',
+      'Little by little, a little becomes a lot. — Tanzan Ishibashi'
+    ];
+    function loadQuote(){ document.getElementById('quote').textContent = localStorage.getItem('quote') || sampleQuotes[0]; }
+    document.getElementById('new-quote').addEventListener('click', ()=>{ const q = sampleQuotes[Math.floor(Math.random()*sampleQuotes.length)]; localStorage.setItem('quote', q); loadQuote(); });
+
+    // ======= Timer (duration & countdown & stopwatch) =======
+    function startDurationTimer(){
+      if(isRunning) return; const m = parseInt(document.getElementById('timer-minutes').value||0,10); timerSeconds = m*60; if(timerSeconds<=0) return alert('Enter minutes'); isRunning=true; updateTimerDisplay(); timerInterval=setInterval(()=>{ if(timerSeconds<=0){ clearInterval(timerInterval); isRunning=false; alert('Timer done'); startContinuousBeep(); setTimeout(stopContinuousBeep,3000); return;} timerSeconds--; updateTimerDisplay(); },1000); }
+    function stopDurationTimer(){ clearInterval(timerInterval); isRunning=false; document.getElementById('timer-display').textContent='00:00' }
+
+    // ======= Stopwatch =======
+    function startStopwatch(){
+      if(stopwatchInterval) return; // already running
+      stopwatchStart = Date.now() - stopwatchElapsed;
+      stopwatchInterval = setInterval(()=>{
+        stopwatchElapsed = Date.now() - stopwatchStart;
+        const ms = stopwatchElapsed % 1000;
+        const totalSec = Math.floor(stopwatchElapsed/1000);
+        const hh = Math.floor(totalSec/3600);
+        const mm = Math.floor((totalSec%3600)/60);
+        const ss = totalSec%60;
+        document.getElementById('stopwatch-display').textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+      }, 50);
+    }
+    function stopStopwatch(){ if(stopwatchInterval) { clearInterval(stopwatchInterval); stopwatchInterval = null; } }
+    function resetStopwatch(){ stopStopwatch(); stopwatchElapsed = 0; stopwatchStart = null; document.getElementById('stopwatch-display').textContent = '00:00:00.000'; document.getElementById('laps-list').innerHTML = ''; }
+    function recordLap(){ const name = document.getElementById('lap-name').value.trim(); const time = document.getElementById('stopwatch-display').textContent; const li = document.createElement('li'); li.textContent = (name? name + ' - ' : '') + time; document.getElementById('laps-list').appendChild(li); document.getElementById('lap-name').value=''; }
+
+    function startCountdownToTime(){
+      const t = document.getElementById('countdown-time').value; if(!t) return alert('Pick a time');
+      // t is local time input (HH:MM). Interpret as IST target: build IST date today with that hh:mm. If already past, use next day.
+      const parts = t.split(':'); const hh = parseInt(parts[0],10); const mm = parseInt(parts[1],10);
+      const nowIST = getISTDate();
+      const target = new Date(nowIST.getFullYear(), nowIST.getMonth(), nowIST.getDate(), hh, mm, 0);
+      if(target.getTime() <= nowIST.getTime()) target.setDate(target.getDate()+1);
+      countdownTarget = target;
+      // update display immediately
+      const diffSec = Math.max(0, Math.floor((countdownTarget.getTime() - nowIST.getTime())/1000));
+      document.getElementById('countdown-display').textContent = formatHMS(diffSec);
+      // start interval handled in updateClock for live update; additionally set a timeout to trigger at finish
+      if(countdownInterval) clearTimeout(countdownInterval);
+      const msUntil = countdownTarget.getTime() - nowIST.getTime();
+      countdownInterval = setTimeout(()=>{
+        // finished
+        countdownTarget = null; document.getElementById('countdown-display').textContent = '00:00:00';
+        startContinuousBeep(); setTimeout(stopContinuousBeep,5000); alert('Countdown reached');
+      }, msUntil);
+    }
+    function stopCountdown(){ if(countdownInterval) clearTimeout(countdownInterval); countdownInterval = null; countdownTarget = null; document.getElementById('countdown-display').textContent = '--:--:--'; }
+
+    // ======= Simple calculator =======
+    function initCalculator(){ document.querySelectorAll('.calc-btn').forEach(b=>b.addEventListener('click', e=>{ calcExpression += e.target.dataset.val; document.getElementById('calc-display').value = calcExpression; }));
+      document.getElementById('calc-clear').addEventListener('click', ()=>{ calcExpression=''; document.getElementById('calc-display').value=''; });
+      document.getElementById('calc-equals').addEventListener('click', ()=>{ try{ const res = Function('return '+calcExpression)(); document.getElementById('calc-display').value = res; calcExpression = String(res); }catch(e){ alert('Invalid expression'); } }); }
+
+    // ======= Small progress chart =======
+    function drawChart(){ const canvas = document.getElementById('progress-chart'); const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+      // compute progress per heading
+      const labels = headings.map(h=>h.title);
+      const values = headings.map(h=>{
+        if(!h.todos || h.todos.length===0) return 0;
+        const done = h.todos.filter(t=>t.done).length; return Math.round((done/h.todos.length)*100);
+      });
+      // draw simple bars
+      const w = canvas.width; const h = canvas.height; const barW = Math.max(14, Math.floor(w / (values.length*1.5||1)));
+      values.forEach((v,i)=>{
+        const x = 10 + i*(barW+8);
+        const barH = Math.round((v/100)*(h-30));
+        ctx.fillStyle = 'rgba(255,102,178,0.9)';
+        ctx.fillRect(x, h-20-barH, barW, barH);
+        ctx.fillStyle = 'rgba(59,18,32,0.85)';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(labels[i]||'', x, h-4);
+        ctx.fillText(v+'%', x, h-26-barH);
+      });
+    }
+
+    // ======= Utilities =======
+    function escapeHtml(str){ return String(str).replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;" })[s]); }
+
+    // ask for notification permission on first use
+    if('Notification' in window && Notification.permission === 'default'){
+      try{ Notification.requestPermission(); }catch(e){}
+    }
+
+  </script>
+</body>
+</html>
